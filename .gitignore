@@ -1,0 +1,7 @@
+node_modules/
+.env*
+cohort_12.env
+*.pem
+*.key
+.local/
+.DS_Store

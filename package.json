@@ -1,0 +1,12 @@
+{
+  "name": "pharos-gasless-guard",
+  "version": "0.1.0",
+  "description": "Read-only preflight and fee diagnostics for Pharos Atlantic native sponsored calls",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "exports": { ".": "./src/guard.js", "./evidence": "./src/evidence.js" },
+  "bin": { "pharos-guard": "cli.js" },
+  "scripts": { "test": "node --test", "demo": "node cli.js demo", "doctor": "node cli.js doctor" },
+  "dependencies": { "ethers": "6.17.0" }
+}
