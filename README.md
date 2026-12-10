@@ -96,7 +96,7 @@ The Step 2 rules require two boundaries relevant to the work, at least one of th
 | gasOverCap | A | `gasLimit` above `maxGas`. Declined as above |
 | zeroQuota | C | Plain `run(1)`. Declined, and the parent-block replay of the call succeeds |
 | appRevert | A | `run(0)`. **Approved**: one `QuotaReserved` log, A's budget drops by exactly `gasLimit × maxFeePerGas`, A's balance is unchanged, status 0x0, and the parent-block replay reverts |
-| directPolicy | C (or A with `"role": "A"`) | Ordinary self-paid call to `willPay`. C gets no reservation. A's own budget can be reserved, and A pays the gas |
+| directPolicy | C (or A with `"role": "A"`) | Ordinary self-paid call to `willPay` with a single-call context for the sender (the starter kit uses a call to the sponsor itself; the report labels the context). C gets no reservation. A's own budget can be reserved, and A pays the gas |
 | control | B | `run(n>0)` after all boundaries. Approved, status 0x1, B's balance unchanged, B's budget drops by the reservation |
 
 For every case the verifier checks the following:

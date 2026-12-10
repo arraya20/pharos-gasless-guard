@@ -1,0 +1,15 @@
+{
+  "initialBlock": "0x20b5b30",
+  "boundaries": [
+    {
+      "case": "directPolicy",
+      "role": "A",
+      "hash": "0xbd409acb953910e9d425130eb5685240b74a9bb15a0430ebc354f566f977c5cf"
+    },
+    {
+      "case": "appRevert",
+      "hash": "0x0fe09c8753e55b41e7dd1c9f89f8a3d17057593c00c6b83c0153f30ee7012a6e"
+    }
+  ],
+  "control": "0xff18ec2dd4b34cdf591b42cd30f5fde2dc29994fc6a23f025ec497dc0d76bd25"
+}

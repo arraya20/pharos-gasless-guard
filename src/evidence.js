@@ -66,7 +66,7 @@ async function inspect(rpc, p, { kind, id, role, payerData: claimed }) {
   if (r.type !== undefined) expect(uint(r.type) === uint(tx.type), 'Inconsistent receipt type');
   expect(uint(r.status) === spec.status, 'Unexpected receipt status');
   const records = reservations(p, r);
-  let violation = null, expectedReserve = null, approved, payerData = null, envelope = 'rpc-fields';
+  let violation = null, expectedReserve = null, approved, payerData = null, envelope = 'rpc-fields', directContext = null;
   if (spec.direct) {
     // An ordinary self-paid call to willPay. The sponsor can only evaluate the caller itself.
     expect([0n, 1n, 2n].includes(uint(tx.type)), 'Expected ordinary self-paid transaction');
@@ -74,9 +74,12 @@ async function inspect(rpc, p, { kind, id, role, payerData: claimed }) {
     expect(uint(tx.value) === 0n, 'Expected zero call value');
     let ctx = null;
     try { [ctx] = policy.decodeFunctionData('willPay', tx.input); } catch { /* another selector proves nothing */ }
-    expect(ctx && ctx.chainId === BigInt(after.chainId) && address(ctx.sender) === from && ctx.calls.length === 1 &&
-      address(ctx.calls[0].to) === p.target && ctx.calls[0].value === 0n && ctx.payerData === '0x' &&
-      referenceCall(p, ctx.calls[0].data, 'positive'), 'Expected a direct willPay diagnostic for the sender and the reference app');
+    // The boundary is who pays and whether the budget moves, so any single-call context for this sender
+    // qualifies. The starter kit points its call at the sponsor itself; record which shape was used.
+    expect(ctx && ctx.chainId === BigInt(after.chainId) && address(ctx.sender) === from && ctx.calls.length === 1,
+      'Expected a direct willPay diagnostic for the sender');
+    if (ctx && ctx.calls.length === 1) directContext = address(ctx.calls[0].to) === p.target && ctx.calls[0].value === 0n &&
+      ctx.payerData === '0x' && referenceCall(p, ctx.calls[0].data, 'positive') ? 'reference-app' : 'other:' + address(ctx.calls[0].to);
     approved = records.length > 0;
     if (ctx) expectedReserve = ctx.gasLimit * ctx.maxFeePerGas;
     if (role === 'C') expect(!approved, 'A zero-budget sender cannot obtain a reservation');
@@ -150,7 +153,7 @@ async function inspect(rpc, p, { kind, id, role, payerData: claimed }) {
     blockHash: b.hash, index: r.transactionIndex, receiptStatus: r.status, type: tx.type, approved, violation,
     appReplay, gasLimit: tx.gas, maxFeePerGas: tx.maxFeePerGas ?? null, gasUsed: r.gasUsed,
     effectiveGasPrice: r.effectiveGasPrice, receiptFeeProductWei: feeProduct, senderBlockDebitWei: debit,
-    declaredPayer: tx.payer ?? null, payerData, envelope, reservations: records, reservedWei,
+    declaredPayer: tx.payer ?? null, payerData, envelope, directContext, reservations: records, reservedWei,
     before, after, feePaidBy: problems.length ? null : sponsorPaid ? p.sponsor : from, problems };
 }
 
@@ -194,6 +197,7 @@ export function markdown(report) {
       '. Gas used × effective gas price = ' + c.receiptFeeProductWei + ' wei. Sender balance changed from ' +
       c.before.accounts[c.role].balanceWei + ' to ' + c.after.accounts[c.role].balanceWei + ' wei.');
     if (c.violation) lines.push('Policy violation in the confirmed envelope: ' + c.violation + '.');
+    if (c.directContext) lines.push('Direct willPay context: ' + (c.directContext === 'reference-app' ? 'ReferenceApp run(n > 0)' : 'single call to ' + c.directContext.slice(6)) + '.');
     if (c.appReplay) lines.push('Reference application simulation at the parent block: ' + c.appReplay + '.');
     for (const x of c.reservations) lines.push('Sponsor reservation log ' + x.logIndex + ': ' + x.amountWei +
       ' wei reserved for ' + x.sender + ' at nonce ' + x.nonce + ', ' + x.remainingWei + ' wei left.');

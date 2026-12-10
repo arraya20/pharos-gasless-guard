@@ -1,0 +1,26 @@
+{
+  "chainId": 688689,
+  "block": "0x20b5b30",
+  "blockHash": "0x991c85df99cc1d47ecc9756aca573802ab69393b38c3d573756cda1e3a6cb143",
+  "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+  "accounts": {
+    "A": {
+      "address": "0x7e06B629c117B32FD1F7ea0F937EdCA47e37b103",
+      "balanceWei": "19951601000000000",
+      "nonce": "2",
+      "quota": "20000000000000000"
+    },
+    "B": {
+      "address": "0x4Af71d3e93110200A659435464ee9690d205A204",
+      "balanceWei": "19979000000000000",
+      "nonce": "2",
+      "quota": "9465230000000000"
+    },
+    "C": {
+      "address": "0xcbE01173930c1fbAcdACEF91F3436BE8F6165971",
+      "balanceWei": "19949880000000000",
+      "nonce": "2",
+      "quota": "0"
+    }
+  }
+}

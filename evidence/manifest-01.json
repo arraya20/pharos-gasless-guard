@@ -1,0 +1,15 @@
+{
+  "initialBlock": "0x20b5af4",
+  "boundaries": [
+    {
+      "case": "identitySpoof",
+      "hash": "0xac4012b3c6038cb51e1a2f104e78a8c8c4fd316fedf0d45697127c91fb14cca6",
+      "payerData": "0x0000000000000000000000007e06b629c117b32fd1f7ea0f937edca47e37b1030000000000000000000000000000000000000000000000000000000000000001"
+    },
+    {
+      "case": "nonzeroValue",
+      "hash": "0xe568ddbe860a1b816f324b8fd4cb500e76d91d794be7367d75f64e36f5a83866"
+    }
+  ],
+  "control": "0xe4d67ac14254e6eb246bbd360e140bc6d94da045a897d9e56a868faaf64638d9"
+}

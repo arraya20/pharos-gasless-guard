@@ -210,6 +210,26 @@ test('a direct willPay call by A spends its own budget and A pays the gas', asyn
   assert.equal(r.cases[0].feePaidBy, f.p.accounts.A);
 });
 
+test('a direct willPay with the starter-kit context (call to the sponsor itself) is accepted and labelled', async () => {
+  const f = fixture();
+  const from = f.p.accounts.A;
+  const input = policy.encodeFunctionData('willPay', [[688689, from, 0, 100000, 1, 0, [[f.p.sponsor, 0, '0x']], '0x']]);
+  const { tx } = f.addTx({ id: 33, from, block: 102, nonce: '0x2', to: f.p.sponsor, input, type: '0x2', payer: null, status: '0x1', approved: false });
+  const r = await verify(f.rpc, f.p, one('directPolicy', tx.hash, { role: 'A' }));
+  assert.equal(r.status, 'verified', JSON.stringify(r.cases.map(c => c.problems)));
+  assert.equal(r.cases[0].directContext, 'other:' + f.p.sponsor);
+  assert.equal(r.cases[0].reservedWei, 0n);
+  assert.equal(r.cases[0].feePaidBy, f.p.accounts.A);
+});
+test('a direct willPay context for another sender is rejected', async () => {
+  const f = fixture();
+  const input = policy.encodeFunctionData('willPay', [[688689, f.p.accounts.B, 0, 100000, 1, 0, [[f.p.sponsor, 0, '0x']], '0x']]);
+  const { tx } = f.addTx({ id: 34, from: f.p.accounts.A, block: 102, nonce: '0x2', to: f.p.sponsor, input, type: '0x2', payer: null, status: '0x1', approved: false });
+  const r = await verify(f.rpc, f.p, one('directPolicy', tx.hash, { role: 'A' }));
+  assert.equal(r.status, 'needs-review');
+  assert.match(r.cases[0].problems.join(), /direct willPay diagnostic/);
+});
+
 // ---------- category A: identity and call isolation ----------
 function isolationFixture() {
   const f = fixture();

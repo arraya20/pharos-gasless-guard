@@ -1,0 +1,290 @@
+{
+  "status": "verified",
+  "initial": {
+    "chainId": 688689,
+    "block": "0x20b5b30",
+    "blockHash": "0x991c85df99cc1d47ecc9756aca573802ab69393b38c3d573756cda1e3a6cb143",
+    "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+    "accounts": {
+      "A": {
+        "address": "0x7e06B629c117B32FD1F7ea0F937EdCA47e37b103",
+        "balanceWei": "19951601000000000",
+        "nonce": "2",
+        "quota": "20000000000000000"
+      },
+      "B": {
+        "address": "0x4Af71d3e93110200A659435464ee9690d205A204",
+        "balanceWei": "19979000000000000",
+        "nonce": "2",
+        "quota": "9465230000000000"
+      },
+      "C": {
+        "address": "0xcbE01173930c1fbAcdACEF91F3436BE8F6165971",
+        "balanceWei": "19949880000000000",
+        "nonce": "2",
+        "quota": "0"
+      }
+    }
+  },
+  "cases": [
+    {
+      "kind": "directPolicy",
+      "hash": "0xbd409acb953910e9d425130eb5685240b74a9bb15a0430ebc354f566f977c5cf",
+      "explorer": "https://atlantic.pharosscan.xyz/tx/0xbd409acb953910e9d425130eb5685240b74a9bb15a0430ebc354f566f977c5cf",
+      "role": "A",
+      "block": "0x20b5b36",
+      "blockHash": "0xf504a7584c5be04616e6f7fd75881106ed2fa87f57e45adb4dbd8e5d632d079a",
+      "index": "0x0",
+      "receiptStatus": "0x1",
+      "type": "0x2",
+      "approved": false,
+      "violation": null,
+      "appReplay": null,
+      "gasLimit": "0x1d4c0",
+      "maxFeePerGas": "0x2540be400",
+      "gasUsed": "0x74fe",
+      "effectiveGasPrice": "0x3b9aca00",
+      "receiptFeeProductWei": "29950000000000",
+      "senderBlockDebitWei": "29950000000000",
+      "declaredPayer": null,
+      "payerData": null,
+      "envelope": "rpc-fields",
+      "directContext": "other:0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+      "reservations": [],
+      "reservedWei": "0",
+      "before": {
+        "chainId": 688689,
+        "block": "0x20b5b35",
+        "blockHash": "0x3c22636c3e3e1a1d4e058b549b3408a8c69e6175e7603dd553ceb8b47b125fd9",
+        "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "accounts": {
+          "A": {
+            "address": "0x7e06B629c117B32FD1F7ea0F937EdCA47e37b103",
+            "balanceWei": "19951601000000000",
+            "nonce": "3",
+            "quota": "18500000000000000"
+          },
+          "B": {
+            "address": "0x4Af71d3e93110200A659435464ee9690d205A204",
+            "balanceWei": "19979000000000000",
+            "nonce": "2",
+            "quota": "9465230000000000"
+          },
+          "C": {
+            "address": "0xcbE01173930c1fbAcdACEF91F3436BE8F6165971",
+            "balanceWei": "19949880000000000",
+            "nonce": "2",
+            "quota": "0"
+          }
+        }
+      },
+      "after": {
+        "chainId": 688689,
+        "block": "0x20b5b36",
+        "blockHash": "0xf504a7584c5be04616e6f7fd75881106ed2fa87f57e45adb4dbd8e5d632d079a",
+        "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "accounts": {
+          "A": {
+            "address": "0x7e06B629c117B32FD1F7ea0F937EdCA47e37b103",
+            "balanceWei": "19921651000000000",
+            "nonce": "4",
+            "quota": "18500000000000000"
+          },
+          "B": {
+            "address": "0x4Af71d3e93110200A659435464ee9690d205A204",
+            "balanceWei": "19979000000000000",
+            "nonce": "2",
+            "quota": "9465230000000000"
+          },
+          "C": {
+            "address": "0xcbE01173930c1fbAcdACEF91F3436BE8F6165971",
+            "balanceWei": "19949880000000000",
+            "nonce": "2",
+            "quota": "0"
+          }
+        }
+      },
+      "feePaidBy": "0x7e06B629c117B32FD1F7ea0F937EdCA47e37b103",
+      "problems": []
+    },
+    {
+      "kind": "appRevert",
+      "hash": "0x0fe09c8753e55b41e7dd1c9f89f8a3d17057593c00c6b83c0153f30ee7012a6e",
+      "explorer": "https://atlantic.pharosscan.xyz/tx/0x0fe09c8753e55b41e7dd1c9f89f8a3d17057593c00c6b83c0153f30ee7012a6e",
+      "role": "A",
+      "block": "0x20b5b31",
+      "blockHash": "0xa2ca29774b7e2e51179ad1ddde250c9c6261ed3b128ca72fc7d6be81891d0a70",
+      "index": "0x1",
+      "receiptStatus": "0x0",
+      "type": "0x53",
+      "approved": true,
+      "violation": null,
+      "appReplay": "reverted",
+      "gasLimit": "0x249f0",
+      "maxFeePerGas": "0x2540be400",
+      "gasUsed": "0x85b9",
+      "effectiveGasPrice": "0x3b9aca00",
+      "receiptFeeProductWei": "34233000000000",
+      "senderBlockDebitWei": "0",
+      "declaredPayer": "0xfa219f1493d5ee63cebc266327e40f0a299d431b",
+      "payerData": "0x",
+      "envelope": "rpc-fields",
+      "directContext": null,
+      "reservations": [
+        {
+          "emitter": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+          "logIndex": "0x0",
+          "sender": "0x7e06B629c117B32FD1F7ea0F937EdCA47e37b103",
+          "nonce": "2",
+          "amountWei": "1500000000000000",
+          "remainingWei": "18500000000000000"
+        }
+      ],
+      "reservedWei": "1500000000000000",
+      "before": {
+        "chainId": 688689,
+        "block": "0x20b5b30",
+        "blockHash": "0x991c85df99cc1d47ecc9756aca573802ab69393b38c3d573756cda1e3a6cb143",
+        "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "accounts": {
+          "A": {
+            "address": "0x7e06B629c117B32FD1F7ea0F937EdCA47e37b103",
+            "balanceWei": "19951601000000000",
+            "nonce": "2",
+            "quota": "20000000000000000"
+          },
+          "B": {
+            "address": "0x4Af71d3e93110200A659435464ee9690d205A204",
+            "balanceWei": "19979000000000000",
+            "nonce": "2",
+            "quota": "9465230000000000"
+          },
+          "C": {
+            "address": "0xcbE01173930c1fbAcdACEF91F3436BE8F6165971",
+            "balanceWei": "19949880000000000",
+            "nonce": "2",
+            "quota": "0"
+          }
+        }
+      },
+      "after": {
+        "chainId": 688689,
+        "block": "0x20b5b31",
+        "blockHash": "0xa2ca29774b7e2e51179ad1ddde250c9c6261ed3b128ca72fc7d6be81891d0a70",
+        "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "accounts": {
+          "A": {
+            "address": "0x7e06B629c117B32FD1F7ea0F937EdCA47e37b103",
+            "balanceWei": "19951601000000000",
+            "nonce": "3",
+            "quota": "18500000000000000"
+          },
+          "B": {
+            "address": "0x4Af71d3e93110200A659435464ee9690d205A204",
+            "balanceWei": "19979000000000000",
+            "nonce": "2",
+            "quota": "9465230000000000"
+          },
+          "C": {
+            "address": "0xcbE01173930c1fbAcdACEF91F3436BE8F6165971",
+            "balanceWei": "19949880000000000",
+            "nonce": "2",
+            "quota": "0"
+          }
+        }
+      },
+      "feePaidBy": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+      "problems": []
+    },
+    {
+      "kind": "control",
+      "hash": "0xff18ec2dd4b34cdf591b42cd30f5fde2dc29994fc6a23f025ec497dc0d76bd25",
+      "explorer": "https://atlantic.pharosscan.xyz/tx/0xff18ec2dd4b34cdf591b42cd30f5fde2dc29994fc6a23f025ec497dc0d76bd25",
+      "role": "B",
+      "block": "0x20b5b3c",
+      "blockHash": "0x7533c98d0b292821d6f0def9e328fd5bb888309ca136b63713721b6af642ecc9",
+      "index": "0x0",
+      "receiptStatus": "0x1",
+      "type": "0x53",
+      "approved": true,
+      "violation": null,
+      "appReplay": null,
+      "gasLimit": "0xd0e5",
+      "maxFeePerGas": "0x2540be400",
+      "gasUsed": "0x85da",
+      "effectiveGasPrice": "0x3b9aca00",
+      "receiptFeeProductWei": "34266000000000",
+      "senderBlockDebitWei": "0",
+      "declaredPayer": "0xfa219f1493d5ee63cebc266327e40f0a299d431b",
+      "payerData": "0x",
+      "envelope": "rpc-fields",
+      "directContext": null,
+      "reservations": [
+        {
+          "emitter": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+          "logIndex": "0x0",
+          "sender": "0x4Af71d3e93110200A659435464ee9690d205A204",
+          "nonce": "2",
+          "amountWei": "534770000000000",
+          "remainingWei": "8930460000000000"
+        }
+      ],
+      "reservedWei": "534770000000000",
+      "before": {
+        "chainId": 688689,
+        "block": "0x20b5b3b",
+        "blockHash": "0xd2da10ec2314358abcc714619badb6940772b92c30200aefc8c7b7f14ac207ed",
+        "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "accounts": {
+          "A": {
+            "address": "0x7e06B629c117B32FD1F7ea0F937EdCA47e37b103",
+            "balanceWei": "19921651000000000",
+            "nonce": "4",
+            "quota": "18500000000000000"
+          },
+          "B": {
+            "address": "0x4Af71d3e93110200A659435464ee9690d205A204",
+            "balanceWei": "19979000000000000",
+            "nonce": "2",
+            "quota": "9465230000000000"
+          },
+          "C": {
+            "address": "0xcbE01173930c1fbAcdACEF91F3436BE8F6165971",
+            "balanceWei": "19949880000000000",
+            "nonce": "2",
+            "quota": "0"
+          }
+        }
+      },
+      "after": {
+        "chainId": 688689,
+        "block": "0x20b5b3c",
+        "blockHash": "0x7533c98d0b292821d6f0def9e328fd5bb888309ca136b63713721b6af642ecc9",
+        "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+        "accounts": {
+          "A": {
+            "address": "0x7e06B629c117B32FD1F7ea0F937EdCA47e37b103",
+            "balanceWei": "19921651000000000",
+            "nonce": "4",
+            "quota": "18500000000000000"
+          },
+          "B": {
+            "address": "0x4Af71d3e93110200A659435464ee9690d205A204",
+            "balanceWei": "19979000000000000",
+            "nonce": "3",
+            "quota": "8930460000000000"
+          },
+          "C": {
+            "address": "0xcbE01173930c1fbAcdACEF91F3436BE8F6165971",
+            "balanceWei": "19949880000000000",
+            "nonce": "2",
+            "quota": "0"
+          }
+        }
+      },
+      "feePaidBy": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+      "problems": []
+    }
+  ],
+  "problems": []
+}
