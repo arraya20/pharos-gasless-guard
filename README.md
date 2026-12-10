@@ -168,3 +168,7 @@ Submissions close Saturday, December 19, 2026, 23:59 UTC+8.
 - [Submission form](https://forms.gle/MZh3wVj4VYKg8qb36)
 
 Report suspected protocol or contract vulnerabilities privately to code@pharos.xyz with the subject "Security". Using your own budget or confirming a documented revert deduction is expected behaviour, not a vulnerability.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

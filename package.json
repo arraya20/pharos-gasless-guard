@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "description": "Read-only preflight and fee diagnostics for Pharos Atlantic native sponsored calls",
   "private": true,
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/arraya20/pharos-gasless-guard.git" },
   "type": "module",
   "engines": { "node": ">=20" },
   "exports": { ".": "./src/guard.js", "./evidence": "./src/evidence.js" },
