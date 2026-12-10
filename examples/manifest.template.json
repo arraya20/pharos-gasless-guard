@@ -1,8 +1,8 @@
 {
   "initialBlock": "REPLACE_WITH_INITIAL_SNAPSHOT_BLOCK",
-  "appRevert": "REPLACE_WITH_A_SPONSORED_REVERT_HASH",
-  "secondCase": "zeroQuota",
-  "zeroQuota": "REPLACE_WITH_C_INCLUDED_REJECTION_HASH",
-  "isolation": [],
+  "boundaries": [
+    { "case": "identitySpoof", "hash": "REPLACE_WITH_C_SPOOF_HASH" },
+    { "case": "appRevert", "hash": "REPLACE_WITH_A_APPROVED_REVERT_HASH" }
+  ],
   "control": "REPLACE_WITH_B_SPONSORED_SUCCESS_HASH"
 }

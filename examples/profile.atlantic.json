@@ -1,0 +1,22 @@
+{
+  "accounts": {
+    "A": "REPLACE_WITH_ACCOUNT_A",
+    "B": "REPLACE_WITH_ACCOUNT_B",
+    "C": "REPLACE_WITH_ACCOUNT_C"
+  },
+  "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+  "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+  "registry": "0x6971878d08a820dcd2ac83a879752788ade4f6c5",
+  "appMethod": "run(uint256)",
+  "quotaMethod": "remainingBudgetWei(address) view returns (uint256)",
+  "maxGas": "300000",
+  "policyProbe": "checkPayment",
+  "reservation": {
+    "event": "QuotaReserved(address indexed sender,uint64 indexed nonce,uint256 reservedWei,uint256 remainingWei)"
+  },
+  "sources": {
+    "ChallengeSponsor": "https://github.com/code-tsao/pharos-sponsored-tx-challenge-starter-kit/blob/main/contracts/ChallengeSponsor.sol",
+    "ReferenceApp": "https://github.com/code-tsao/pharos-sponsored-tx-challenge-starter-kit/blob/main/contracts/ReferenceApp.sol",
+    "deployment": "https://github.com/code-tsao/pharos-sponsored-tx-challenge-starter-kit/blob/main/deployments/challenge-sponsor-688689.json"
+  }
+}

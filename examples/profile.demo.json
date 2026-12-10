@@ -6,13 +6,9 @@
   },
   "sponsor": "0x0000000000000000000000000000000000000011",
   "target": "0x0000000000000000000000000000000000000022",
-  "appMethod": "record(uint256)",
-  "quotaMethod": "remaining(address) view returns (uint256)",
+  "registry": "0x0000000000000000000000000000000000000033",
+  "appMethod": "run(uint256)",
+  "quotaMethod": "remainingBudgetWei(address) view returns (uint256)",
   "maxGas": "200000",
-  "settlement": {
-    "emitter": "0x0000000000000000000000000000000000000033",
-    "event": "GasSettled(address indexed payer,uint256 amount)",
-    "payerField": "payer",
-    "amountField": "amount"
-  }
+  "policyProbe": "checkPayment"
 }
