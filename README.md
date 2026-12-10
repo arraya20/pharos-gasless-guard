@@ -10,7 +10,7 @@ It uses JSON-RPC and public addresses only. It never holds keys. Signing and sen
 
 **Challenge track:** Track 2, Preflight Guard, Diagnostics and Pool Monitor (SDK / CLI).
 
-**Campaign status:** the challenge accounts are allocated and their ChallengeSponsor budgets are granted. The tool has been checked read-only against Atlantic. Confirmed receipts, snapshots and `SUBMISSION_PROOF.md` are added after the live round. The fixture under `examples/` is synthetic.
+**Campaign status:** the Atlantic round is complete. Both kata manifests verify (`evidence/`, [`SUBMISSION_PROOF.md`](SUBMISSION_PROOF.md)), and [`FEE_ATTRIBUTION.md`](FEE_ATTRIBUTION.md) explains who paid each fee. The fixture under `examples/` is synthetic.
 
 ## Why this tool
 
@@ -65,11 +65,11 @@ Live example (Atlantic, read-only): a `run(1)` call estimates 44,564 gas sponsor
 
 ```sh
 mkdir -p .local evidence
-cp examples/profile.atlantic.json .local/round.json   # then fill in accounts.A/B/C
+cp examples/profile.atlantic.json .local/round.json   # then replace accounts.A/B/C with your own
 node cli.js pool .local/round.json 53500 10gwei
 ```
 
-`examples/profile.atlantic.json` is preconfigured with the published Step 2 contracts. The `sources` field links to the verified source of each one.
+`examples/profile.atlantic.json` is preconfigured with the published Step 2 contracts and the public A/B/C addresses used for the evidence in this repository. The `sources` field links to the verified source of each one.
 
 | Setting | Value |
 | --- | --- |
@@ -122,7 +122,7 @@ node cli.js snapshot .local/round.json > evidence/initial-02.json  # initialBloc
 # in the starter kit:  npm run challenge:02 -- --broadcast --fresh-control   (A direct willPay, A run(0), new B control)
 ```
 
-Kata 01 sends its B control after its boundaries. Kata 02 would reuse that control by default, so pass `--fresh-control` and verify kata 02 with its own manifest and initial block.
+Take the second snapshot only after kata 01 has printed its B control receipt; an earlier block makes B's budget move before kata 02's control. The kit stores the direct `willPay` hash at `aDirectWillPayStep.forensics.txHash`. Kata 01 sends its B control after its boundaries. Kata 02 would reuse that control by default, so pass `--fresh-control` and verify kata 02 with its own manifest and initial block.
 
 ```json
 {
@@ -150,11 +150,11 @@ node cli.js preflight .local/round.json evidence/preflight-a-run0.call.json > ev
 ## Submission checklist
 
 - [ ] Source, README and the exact commands above.
-- [ ] `evidence/initial*.json` with the initial account and budget snapshots.
-- [ ] The public profile and the manifests.
-- [ ] Confirmed Atlantic hashes for the boundaries and the B control.
-- [ ] `evidence/verification-*.json` and `SUBMISSION_PROOF.md` with status `verified`. If a result is `needs-review`, add a manual reconciliation.
-- [ ] A short fee-attribution write-up based on balances, receipts and reservation logs. A shared vault delta alone does not count as attribution.
+- [x] `evidence/initial*.json` with the initial account and budget snapshots.
+- [x] The public profile and the manifests.
+- [x] Confirmed Atlantic hashes for the boundaries and the B control.
+- [x] `evidence/verification-*.json` and `SUBMISSION_PROOF.md` with status `verified`. If a result is `needs-review`, add a manual reconciliation.
+- [x] A short fee-attribution write-up based on balances, receipts and reservation logs ([`FEE_ATTRIBUTION.md`](FEE_ATTRIBUTION.md)). A shared vault delta alone does not count as attribution.
 - [ ] No private keys, seed phrases, RPC credentials or `.env` files in the repository.
 
 Submissions close Saturday, December 19, 2026, 23:59 UTC+8.
