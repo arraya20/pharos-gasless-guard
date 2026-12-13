@@ -1,8 +1,8 @@
 # Fee attribution: Atlantic Step 2 round
 
-This note states who paid the gas for each of the six transactions in the round and which ChallengeSponsor budget moved. Every number comes from `evidence/verification-01.json` and `evidence/verification-02.json`. Those reports were produced by `node cli.js verify` from Atlantic receipts, balances and budgets read at the parent block and at the inclusion block, and the sponsor's `QuotaReserved` logs. The shared vault balance in SponsorRegistry is **not** used. Other sponsored traffic moves it, so a change in the vault cannot be pinned to one transaction.
+This note states who paid the gas for each of the six transactions in the round and which ChallengeSponsor budget moved. Every number about those six comes from `evidence/verification-01.json` and `evidence/verification-02.json`. Those reports were produced by `node cli.js verify` from Atlantic receipts, balances and budgets read at the parent block and at the inclusion block, and the sponsor's `QuotaReserved` logs. The shared vault balance in SponsorRegistry is **not** used. Other sponsored traffic moves it, so a change in the vault cannot be pinned to one transaction.
 
-Accounts: A `0x7e06…b103`, B `0x4Af7…A204`, C `0xcbE0…5971`. Sponsor: ChallengeSponsor `0xfa21…431B`. Every transaction has an effective gas price of 1 gwei. Every 0x53 envelope was signed with `maxFeePerGas` = 10 gwei.
+Accounts: A `0x7e06…b103`, B `0x4Af7…A204`, C `0xcbE0…5971`. Sponsor: ChallengeSponsor `0xfa21…431B`. Every transaction has an effective gas price of 1 gwei. Every 0x53 envelope in the round was signed with `maxFeePerGas` = 10 gwei. Finding 4 adds one later transaction, signed at 2 gwei.
 
 ## Method
 
@@ -44,7 +44,7 @@ Budget checks, in wei. Each value matches the `remainingWei` of its reservation 
 
 **2. A forged `payerData` cannot borrow another account's budget.** In case 1, C signed `payerData = abi.encode(A, 1)`. The RPC returns those exact bytes. The sponsor emitted no reservation, A's and B's budgets did not move, and C paid its own gas. The policy decides from the signed sender, not from claims in `payerData`.
 
-**3. A call that is approved and then reverts still spends budget.** In case 4, `run(0)` failed in ReferenceApp with `ZeroInput()`, and the receipt status is `0x0`. The sponsor had already approved and reserved, so it paid the gas and A lost 0.0015 PROS of budget for a call that did nothing. Before broadcast, `preflight` holds this call by replaying it against the app (revert `0xaf458c07`).
+**3. A call that is approved and then reverts still spends budget.** In case 4, `run(0)` failed in ReferenceApp with `ZeroInput()`, and the receipt status is `0x0`. The sponsor had already approved and reserved, so it paid the gas and A lost 0.0015 PROS of budget for a call that did nothing. Before broadcast, `preflight` holds this call by replaying it against the app (revert `0xaf458c07`). [`evidence/preflight-a-run0.json`](evidence/preflight-a-run0.json) shows that decision for the same call, gas limit and fee cap, computed afterwards from the state one block before case 4 was included.
 
 **4. Budget is charged at the reservation, not at the settled fee.** The sponsor reserves `gasLimit × maxFeePerGas` and does not refund the unused part:
 
@@ -53,13 +53,24 @@ Budget checks, in wei. Each value matches the `remainingWei` of its reservation 
 | control | 53,477 | 0.00053477 | 0.000034266 | 15.6× |
 | appRevert | 150,000 | 0.0015 | 0.000034233 | 43.8× |
 
-Across the three sponsored calls, the budgets lost 0.00256954 PROS while the sponsor settled 0.000102765 PROS (25×). Two factors cause this. One is the gas limit: 150,000 against about 34,000 used. The other is the fee cap: 10 gwei signed against 1 gwei paid. `preflight` sizes the gas limit from the sponsored `eth_estimateGas` plus a 20% buffer (53,477 here) and warns above 1.5× the estimate. In the control, the gas limit is only 1.56× the gas used, so nearly all of its 15.6× comes from the 10× fee cap. A lower `maxFeePerGas`, still within the vault cap of 20 gwei, would reduce it further.
+Across the three sponsored calls, the budgets lost 0.00256954 PROS while the sponsor settled 0.000102765 PROS (25×). Two factors cause this. One is the gas limit: 150,000 against about 34,000 used. The other is the fee cap: 10 gwei signed against 1 gwei paid. `preflight` sizes the gas limit from the sponsored `eth_estimateGas` plus a 20% buffer (53,477 here) and warns above 1.5× the estimate. In the control, the gas limit is only 1.56× the gas used, so nearly all of its 15.6× comes from the 10× fee cap. `preflight` therefore also compares `maxFeePerGas` with the block's base fee and recommends twice the base fee, 2 gwei here.
 
-**5. Calling `willPay` directly reserves nothing and costs the caller.** Case 5 is an ordinary 0x02 transaction to the sponsor. A paid its own gas, no `QuotaReserved` log was emitted, and every budget stayed the same. Only the native 0x53 path can make the sponsor pay.
+We then sent `run(1)` from A with exactly the gas limit and fee cap that `check` recommended: [0x4b53…8a1e](https://atlantic.pharosscan.xyz/tx/0x4b537581ded37de45ab19017d885c6fd95db2cc90515fe5a2038a5a2f1f88a1e), status `0x1` in block 0x20f936c. Compared with B's control from kata 01, the calldata, gas limit, gas used and gas price are the same. Only the sender and the fee cap differ:
+
+| `run(1)` | gasLimit × maxFeePerGas | Reserved (PROS) | Settled fee (PROS) | Reserved ÷ settled |
+|---|---|---:|---:|---:|
+| B control, kata 01 | 53,477 × 10 gwei | 0.00053477 | 0.000034266 | 15.6× |
+| A, sized by `check` | 53,477 × 2 gwei | 0.000106954 | 0.000034266 | 3.1× |
+
+That is **5× less budget for the same work**. A's budget went from 18,500,000,000,000,000 to 18,393,046,000,000,000 wei, which matches the `QuotaReserved` log. A's balance did not change, so the sponsor paid the fee. B's and C's budgets did not move. Evidence: [recommendation](evidence/sized-run1-check.json), [receipt](evidence/sized-run1-receipt.json), and the budgets [before](evidence/sized-run1-before.json) and [after](evidence/sized-run1-after.json). This transaction is not one of the boundary cases.
+
+**5. A direct `willPay` call never makes the sponsor pay, but it can still spend the caller's own budget.** Case 5 is an ordinary 0x02 transaction to the sponsor. A paid its own gas, no `QuotaReserved` log was emitted, and every budget stayed the same. That happened because the starter kit's context points the call at the sponsor itself, so the policy declined it: `checkPayment` on the same context returns `WrongTarget`. It is not a general protection. `willPay` only requires `ctx.sender == msg.sender`, so a direct call with a valid context reserves budget like a sponsored one. Another Atlantic transaction shows this: [0x24f7…8833](https://atlantic.pharosscan.xyz/tx/0x24f7c818e914c5fe8efd3e4c9725135249b97e6e09be322a88bbab81e6038833) is a 0x02 call to `willPay` with a `run(1)` context. Its receipt has a `QuotaReserved` log for 21,000,000,000,000 wei, and the sender also paid its own gas of 36,853,000,000,000 wei. Two rules follow: never call `willPay` directly with a valid context, and never treat a `QuotaReserved` log alone as proof that the sponsor paid. The transaction type must be 0x53 as well.
 
 **6. Budgets are isolated.** B's budget changed only in its own control transactions, and C's stayed at 0 throughout. Each budget move has exactly one matching reservation log.
 
 ## Reproduce
+
+`npm run reproduce` repeats both reports offline from recorded RPC answers. To read the chain instead:
 
 ```sh
 node cli.js verify examples/profile.atlantic.json evidence/manifest-01.json

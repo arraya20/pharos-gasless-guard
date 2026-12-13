@@ -1,0 +1,31 @@
+{
+  "decision": "hold",
+  "application": "failed",
+  "reasons": [
+    "Application simulation: eth_call execution reverted:  (revert data 0xaf458c07)"
+  ],
+  "warnings": [
+    "maxFeePerGas is 10 times the base fee; it reserves budget the sponsor never settles. Recommended: 2000000000 wei"
+  ],
+  "policyResult": "Approved",
+  "policyReserveWei": "1500000000000000",
+  "budgetWei": "20000000000000000",
+  "reservationWei": "1500000000000000",
+  "sponsoredEstimateGas": null,
+  "recommendedGas": null,
+  "baseFeeWei": "1000000000",
+  "recommendedMaxFeePerGas": "2000000000",
+  "recommendedReservationWei": null,
+  "vault": {
+    "registry": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+    "sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+    "lockedWei": "409998355892000000000",
+    "maxGasPriceWei": "20000000000",
+    "pendingExitWei": "0",
+    "exitReadyBlock": "0"
+  },
+  "block": "0x20b5b30",
+  "blockHash": "0x991c85df99cc1d47ecc9756aca573802ab69393b38c3d573756cda1e3a6cb143",
+  "role": "A",
+  "scope": "Read-only simulation at one block. The decision at execution is final; another transaction can still change it."
+}

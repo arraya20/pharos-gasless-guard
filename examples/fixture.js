@@ -22,7 +22,7 @@ export function fixture(overrides = {}) {
   const fee = 0x24n * 0x2n;
   const transactions = [], receipts = [], meta = new Map();
   const upTo = (who, n) => transactions.filter(t => t.from === who && Number(t.blockNumber) <= n);
-  const budget = (who, n) => initial[who] - upTo(who, n).reduce((s, t) => s + meta.get(t.hash).reserved, 0n);
+  const budget = (who, n) => (initial[who] ?? 0n) - upTo(who, n).reduce((s, t) => s + meta.get(t.hash).reserved, 0n);
   function addTx({ id, hash, extra = {}, from, block, to = p.target, input = calldata(1), value = '0x0', gas = '0xc350',
     maxFeePerGas = '0x2', status = '0x0', approved = false, payerData, nonce = '0x1', type = '0x53', payer = p.sponsor }) {
     const t = { hash: hash ?? h(id), ...extra, from, to, value, input, gas, maxFeePerGas, maxPriorityFeePerGas: '0x0', nonce,
@@ -61,7 +61,7 @@ export function fixture(overrides = {}) {
       case 'eth_chainId': return hex(CHAIN_ID);
       case 'eth_getBlockByNumber': {
         const height = first === 'latest' ? 105 : Number(first);
-        return { number: hex(height), hash: h(height), parentHash: h(height - 1),
+        return { number: hex(height), hash: h(height), parentHash: h(height - 1), baseFeePerGas: '0x2', gasLimit: hex(30000000),
           transactions: transactions.filter(t => Number(t.blockNumber) === height).map(t => t.hash) };
       }
       case 'eth_getCode': return '0x6000';
@@ -93,6 +93,8 @@ export function fixture(overrides = {}) {
           if (parsed.name === 'checkPayment') return policy.encodeFunctionResult('checkPayment', decide(parsed.args[0], n));
           return policy.encodeFunctionResult('willPay', [d === 0]);
         }
+        // As on Atlantic, the estimate (46000) is higher than the smallest limit that works.
+        if (first.payer && BigInt(first.gas) < 42000n) throw Object.assign(new Error('The execution has run out of gas.'), { code: -32015 });
         if (first.data === calldata(0)) throw Object.assign(new Error('execution reverted: ZeroInput()'), { code: 3 });
         return '0x';
       }

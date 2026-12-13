@@ -1,0 +1,13 @@
+{
+  "type": "0x53",
+  "chainId": "0xa8231",
+  "from": "0x7e06B629c117B32FD1F7ea0F937EdCA47e37b103",
+  "to": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+  "payer": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+  "value": "0x0",
+  "data": "0xa444f5e90000000000000000000000000000000000000000000000000000000000000000",
+  "gas": "0x249f0",
+  "maxFeePerGas": "0x2540be400",
+  "maxPriorityFeePerGas": "0x0",
+  "payerData": "0x"
+}

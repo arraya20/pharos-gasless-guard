@@ -15,6 +15,11 @@ export const policy = new Interface([
   `function willPay(${CTX} ctx) returns (bool)`,
   `function checkPayment(${CTX} ctx) view returns (uint8 decision,uint256 reserveWei,uint256 remainingWei)`,
 ]);
+// Fixed in ChallengeSponsor at deployment (maxGasLimitPerTx).
+const CHALLENGE_MAX_GAS = 300000n;
+// The starter kit's fallback when a call cannot be estimated.
+export const FALLBACK_GAS = 150000n;
+const QUOTA_METHOD = 'remainingBudgetWei(address) view returns (uint256)';
 // Index order of ChallengeSponsor.Decision.
 export const DECISIONS = ['Approved', 'Paused', 'WrongChain', 'SenderMismatch', 'NotSingleCall', 'WrongTarget',
   'NonZeroValue', 'WrongSelector', 'GasLimitTooHigh', 'InsufficientBudget'];
@@ -28,6 +33,10 @@ const RESERVATION_FIELDS = { sender: 'sender', nonce: 'nonce', amount: 'reserved
 export const GAS_BUFFER_BPS = 12000n;
 // Limits above estimate × 1.5 reserve far more budget than the sponsor settles.
 export const GAS_BLOAT_BPS = 15000n;
+// The sponsor reserves the full fee cap but settles near the base fee. Twice the base fee leaves room
+// for it to rise; above four times, most of the reservation is fee headroom that is never settled.
+export const FEE_CAP_MULTIPLE = 2n;
+export const FEE_BLOAT_MULTIPLE = 4n;
 export const hex = toQuantity;
 export const json = value => JSON.stringify(value, (_, x) => typeof x === 'bigint' ? x.toString() : x, 2);
 
@@ -84,6 +93,8 @@ export function connect(url = RPC, { retries = 5, baseDelayMs = 1000 } = {}) {
 }
 
 const isRevert = err => err.code === 3 || /execution reverted/i.test(err.message);
+// TX_SPONSOR_* is the node refusing the payer, for example below the water level. That is an answer, not an outage.
+export const isExecutionFailure = err => isRevert(err) || /out of gas|intrinsic gas too low|TX_SPONSOR_/i.test(err.message);
 
 const rlpUint = v => { const n = uint(v); return n === 0n ? '0x' : toBeHex(n); };
 
@@ -143,18 +154,21 @@ export function profile(input) {
     registry: input.registry ? address(input.registry) : null, policyProbe, reservation: { iface: reservation, event: rf, fields } };
 }
 
+/** Balance, nonce and sponsor budget at one block. The budget is null for a sponsor without a budget getter. */
+async function accountAt(rpc, p, who, block) {
+  const [balance, nonce, result] = await Promise.all([
+    rpc('eth_getBalance', [who, block]), rpc('eth_getTransactionCount', [who, block]),
+    p.qf ? rpc('eth_call', [{ to: p.sponsor, data: p.quota.encodeFunctionData(p.qf, [who]) }, block]) : null,
+  ]);
+  return { address: who, balanceWei: uint(balance), nonce: uint(nonce),
+    quota: p.qf ? p.quota.decodeFunctionResult(p.qf, result)[0] : null };
+}
+
 export async function snapshot(rpc, p, tag = 'latest') {
   await network(rpc);
   const b = await blockAt(rpc, tag);
   const accounts = {};
-  for (const [role, who] of Object.entries(p.accounts)) {
-    const [balance, nonce, result] = await Promise.all([
-      rpc('eth_getBalance', [who, b.number]), rpc('eth_getTransactionCount', [who, b.number]),
-      rpc('eth_call', [{ to: p.sponsor, data: p.quota.encodeFunctionData(p.qf, [who]) }, b.number]),
-    ]);
-    accounts[role] = { address: who, balanceWei: uint(balance), nonce: uint(nonce),
-      quota: p.quota.decodeFunctionResult(p.qf, result)[0] };
-  }
+  for (const [role, who] of Object.entries(p.accounts)) accounts[role] = await accountAt(rpc, p, who, b.number);
   requireThat((await blockAt(rpc, b.number)).hash === b.hash, 'Snapshot block changed, retry');
   return { chainId: Number(CHAIN_ID), block: b.number, blockHash: b.hash, sponsor: p.sponsor, accounts };
 }
@@ -187,36 +201,78 @@ function context(from, nonce, gas, maxFee, prio, to, value, data, payerData) {
   return [CHAIN_ID, from, nonce, gas, maxFee, prio, [[to, value, data]], payerData];
 }
 
-export async function preflight(rpc, p, tx) {
-  const state = await snapshot(rpc, p);
+/** Fee cap that covers a doubling of the base fee, within the vault cap. Null when no safe value is known. */
+function recommendMaxFee(baseFee, cap) {
+  if (baseFee === null || (cap !== null && cap < baseFee)) return null;
+  const fee = baseFee * FEE_CAP_MULTIPLE;
+  return cap !== null && fee > cap ? cap : fee;
+}
+
+const baseFeeOf = header => header.baseFeePerGas === undefined ? null : uint(header.baseFeePerGas);
+
+/** Call object with the payer fields, which makes the node simulate willPay plus the call. */
+const sponsoredCall = (p, { from, to, data, value, payerData, maxFee, prio }, gas) => ({ from, to, data, value: hex(value),
+  ...(gas === null ? {} : { gas: hex(gas) }), payer: p.sponsor, payerData, maxFeePerGas: hex(maxFee), maxPriorityFeePerGas: hex(prio) });
+
+/**
+ * A budget sponsor reserves the whole gas ceiling during the estimate, so the ceiling must fit both its gas cap
+ * and the sender's budget.
+ */
+async function estimateSponsored(rpc, p, call, budget, block) {
+  const affordable = budget === null || call.maxFee === 0n ? null : budget / call.maxFee;
+  const ceiling = p.maxGas !== null && affordable !== null && affordable < p.maxGas ? affordable : p.maxGas;
+  return uint(await rpc('eth_estimateGas', [sponsoredCall(p, call, ceiling), block]));
+}
+
+export async function preflight(rpc, p, tx, tag = 'latest') {
+  const state = await snapshot(rpc, p, tag);
   const from = address(tx.from), to = address(tx.to), payer = address(tx.payer);
   const gas = uint(tx.gas), value = uint(tx.value);
   const role = Object.keys(p.accounts).find(k => p.accounts[k] === from);
   const hasFees = tx.maxFeePerGas !== undefined && tx.maxPriorityFeePerGas !== undefined;
   const maxFee = hasFees ? uint(tx.maxFeePerGas) : null, prio = hasFees ? uint(tx.maxPriorityFeePerGas) : null;
   const reservationWei = hasFees ? gas * maxFee : null;
-  const budgetWei = role ? state.accounts[role].quota : 0n;
+  const sender = role ? state.accounts[role] : await accountAt(rpc, p, from, state.block);
+  const budgetWei = sender.quota;
   const reasons = [], warnings = [];
   if (uint(tx.type) !== 0x53n || uint(tx.chainId) !== CHAIN_ID) reasons.push('Wrong envelope type or chain');
   if (payer !== p.sponsor) reasons.push('Unexpected payer');
   if (!hasFees) reasons.push('Fee caps are required: the sponsor reserves gasLimit × maxFeePerGas');
   else if (maxFee < prio) reasons.push('Priority fee exceeds max fee');
+  if (sender.nonce === 0n && sender.balanceWei === 0n) reasons.push('Sender account does not exist on chain yet: fund it first');
   if (budgetWei === 0n) reasons.push('No sponsor budget for this sender');
-  else if (hasFees && budgetWei < reservationWei) reasons.push('Budget below the upfront reservation gasLimit × maxFeePerGas');
-  if (gas === 0n || gas > p.maxGas) reasons.push('Gas limit outside configured cap');
-  if (value !== 0n) reasons.push('Reference call requires zero value');
-  if (to !== p.target || !isHexString(tx.data, 36) || !tx.data.toLowerCase().startsWith(p.af.selector)) {
+  else if (hasFees && budgetWei !== null && budgetWei < reservationWei) reasons.push('Budget below the upfront reservation gasLimit × maxFeePerGas');
+  if (gas === 0n || (p.maxGas !== null && gas > p.maxGas)) reasons.push('Gas limit outside configured cap');
+  if (value > sender.balanceWei) reasons.push('Sender balance below the call value: the sponsor pays gas, not value');
+  if (!isHexString(tx.data, true)) reasons.push('Malformed call data');
+  if (p.target && value !== 0n) reasons.push('Reference call requires zero value');
+  if (p.target && (to !== p.target || !isHexString(tx.data, 36) || !tx.data.toLowerCase().startsWith(p.af.selector))) {
     reasons.push('Unexpected reference target, selector, or argument length');
   }
   const payerData = tx.payerData ?? '0x';
   if (!isHexString(payerData, true)) reasons.push('Malformed payerData');
-  const nonce = tx.nonce !== undefined ? uint(tx.nonce) : role ? state.accounts[role].nonce : 0n;
-  if (role && nonce !== state.accounts[role].nonce) reasons.push('Nonce differs from snapshot');
+  const nonce = tx.nonce !== undefined ? uint(tx.nonce) : sender.nonce;
+  if (nonce !== sender.nonce) reasons.push('Nonce differs from snapshot');
   let vaultState = null;
   if (p.registry) {
     vaultState = await vault(rpc, p, state.block);
+    if (vaultState.lockedWei === 0n) reasons.push('Sponsor has no locked balance in SponsorRegistry');
     if (vaultState.pendingExitWei > 0n) reasons.push('Sponsor exit pending: the node rejects this before inclusion');
     if (hasFees && maxFee > vaultState.maxGasPriceWei) reasons.push('maxFeePerGas above the sponsor vault cap: the node rejects this before inclusion');
+  }
+  // eth_gasPrice reports 10 gwei on Atlantic while blocks settle at a 1 gwei base fee, so size from the header.
+  const header = await blockAt(rpc, state.block);
+  const baseFeeWei = baseFeeOf(header);
+  if (header.gasLimit !== undefined && gas > uint(header.gasLimit)) reasons.push('Gas limit above the block gas limit');
+  const recommendedMaxFeePerGas = recommendMaxFee(baseFeeWei, vaultState?.maxGasPriceWei ?? null);
+  const unsettled = budgetWei === null ? 'a sponsor that reserves gasLimit × maxFeePerGas counts it in full'
+    : 'it reserves budget the sponsor never settles';
+  if (hasFees && baseFeeWei !== null) {
+    if (maxFee < baseFeeWei) reasons.push('maxFeePerGas below the current base fee: the transaction cannot be included');
+    else if (recommendedMaxFeePerGas !== null && maxFee > baseFeeWei * FEE_BLOAT_MULTIPLE) {
+      warnings.push('maxFeePerGas is ' + Number(maxFee * 10n / baseFeeWei) / 10 +
+        ' times the base fee; ' + unsettled + '. Recommended: ' + recommendedMaxFeePerGas + ' wei');
+    }
   }
   let policyResult = p.policyProbe ? 'skipped' : 'not-configured', policyReserveWei = null;
   if (p.policyProbe && !reasons.length) {
@@ -228,7 +284,13 @@ export async function preflight(rpc, p, tx) {
       policyReserveWei = reserveWei;
     } else {
       try {
-        const result = await rpc('eth_call', [{ from, to: payer, data: policy.encodeFunctionData('willPay', [ctx]), gas: hex(gas), value: '0x0' }, state.block]);
+        // BASEFEE is 0 in an unpriced eth_call, so a sponsor that reserves at the effective price, such as
+        // FaucetSponsor, would approve anything. A priced call needs a balance that covers it; willPay itself is free.
+        const tip = baseFeeWei === null || maxFee - baseFeeWei > prio ? prio : maxFee - baseFeeWei;
+        const price = baseFeeWei === null ? maxFee : baseFeeWei + tip;
+        const cost = gas * price;
+        const result = await rpc('eth_call', [{ from, to: payer, data: policy.encodeFunctionData('willPay', [ctx]), gas: hex(gas), gasPrice: hex(price), value: '0x0' },
+          state.block, ...(sender.balanceWei < cost ? [{ [from]: { balance: hex(sender.balanceWei + cost) } }] : [])]);
         policyResult = result.toLowerCase() === policy.encodeFunctionResult('willPay', [true]) ? 'Approved' : 'declined';
       } catch (err) {
         if (!isRevert(err)) throw err;
@@ -242,34 +304,92 @@ export async function preflight(rpc, p, tx) {
     const call = { from, to, data: tx.data, value: hex(value), gas: hex(gas) };
     try {
       const code = await rpc('eth_getCode', [to, state.block]);
-      requireThat(isHexString(code, true) && code !== '0x', 'Reference target has no deployed code');
-      await rpc('eth_call', [call, state.block]);
-      application = 'returned';
+      requireThat(isHexString(code, true), 'Invalid code reply for the target');
+      if (code === '0x' && tx.data !== '0x') {
+        application = 'failed';
+        reasons.push('Target has no deployed code');
+      } else {
+        await rpc('eth_call', [call, state.block]);
+        application = 'returned';
+      }
     } catch (err) {
-      if (!isRevert(err) && !/out of gas|intrinsic gas too low/i.test(err.message)) throw err;
+      if (!isExecutionFailure(err)) throw err;
       application = 'failed';
       reasons.push('Application simulation: ' + err.message + (isHexString(err.data) && err.data !== '0x' ? ' (revert data ' + err.data + ')' : ''));
     }
   }
   if (!reasons.length) {
-    // The node simulates willPay plus the call when the payer fields are present.
-    const sponsored = { from, to, data: tx.data, value: hex(value), gas: hex(p.maxGas), payer, payerData,
-      maxFeePerGas: hex(maxFee), maxPriorityFeePerGas: hex(prio) };
+    const sponsored = { from, to, data: tx.data, value, payerData, maxFee, prio };
+    let failure = 'Sponsored simulation failed: ';
     try {
-      estimate = uint(await rpc('eth_estimateGas', [sponsored, state.block]));
+      estimate = await estimateSponsored(rpc, p, sponsored, budgetWei, state.block);
       recommendedGas = buffered(estimate);
-      if (gas < estimate) reasons.push('Gas limit below the sponsored estimate: the call would run out of gas and still spend budget');
-      else if (gas * 10000n > estimate * GAS_BLOAT_BPS) warnings.push('Gas limit is more than 50% above the sponsored estimate; it reserves budget the sponsor never settles. Recommended: ' + recommendedGas);
+      if (gas < estimate) {
+        // The estimate can exceed the real need: run(1) estimates 44,564 but succeeds from 34,266. Try the signed limit itself.
+        failure = 'Gas limit too low, and the attempt can still ' + (budgetWei === null ? 'charge the sponsor: ' : 'spend budget: ');
+        await rpc('eth_call', [sponsoredCall(p, sponsored, gas), state.block]);
+        warnings.push('Gas limit below the sponsored estimate of ' + estimate + '; it succeeds in this simulation but leaves little margin');
+      } else if (gas * 10000n > estimate * GAS_BLOAT_BPS) {
+        warnings.push('Gas limit is more than 50% above the sponsored estimate; ' + unsettled + '. Recommended: ' + recommendedGas);
+      }
     } catch (err) {
-      if (!isRevert(err)) throw err;
-      reasons.push('Sponsored simulation declined by the node');
+      if (!isExecutionFailure(err)) throw err;
+      reasons.push(failure + err.message);
     }
   }
   requireThat((await blockAt(rpc, state.block)).hash === state.blockHash, 'Preflight block changed, retry');
+  const recommendedReservationWei = recommendedGas !== null && recommendedMaxFeePerGas !== null
+    ? recommendedGas * recommendedMaxFeePerGas : null;
   return { decision: reasons.length ? 'hold' : 'checks-passed', application, reasons, warnings, policyResult,
-    policyReserveWei, budgetWei, reservationWei, sponsoredEstimateGas: estimate, recommendedGas, vault: vaultState,
+    policyReserveWei, budgetWei, reservationWei, sponsoredEstimateGas: estimate, recommendedGas, baseFeeWei,
+    recommendedMaxFeePerGas, recommendedReservationWei, vault: vaultState,
     block: state.block, blockHash: state.blockHash, role: role ?? null,
     scope: 'Read-only simulation at one block. The decision at execution is final; another transaction can still change it.' };
+}
+
+/** What preflight needs to know about a sponsor when there is no profile: only ChallengeSponsor has a budget and checkPayment. */
+export function sponsorProfile(sponsor) {
+  const payer = address(sponsor);
+  const challenge = payer === address(CONTRACTS.ChallengeSponsor);
+  const quota = challenge ? new Interface(['function ' + QUOTA_METHOD]) : null;
+  return { accounts: {}, sponsor: payer, registry: address(CONTRACTS.SponsorRegistry), target: null, af: null,
+    maxGas: challenge ? CHALLENGE_MAX_GAS : null, quota, qf: quota?.fragments[0] ?? null,
+    policyProbe: challenge ? 'checkPayment' : 'willPay' };
+}
+
+/**
+ * Preflight for any sender, target and sponsor. Fills in a missing gas limit and fee cap, then runs the same
+ * checks as `preflight`. The returned `call` holds exactly the fields that were checked.
+ */
+export async function check(rpc, { from, to, data = '0x', value = 0n, payer, payerData = '0x', gas, maxFeePerGas }, tag = 'latest') {
+  const p = sponsorProfile(payer);
+  requireThat(isHexString(data, true) && isHexString(payerData, true), 'Call data and payer data must be hex bytes');
+  [from, to, value] = [address(from), address(to), uint(value)];
+  await network(rpc);
+  const header = await blockAt(rpc, tag), block = header.number;
+  const [sender, v] = await Promise.all([accountAt(rpc, p, from, block), vault(rpc, p, block)]);
+  const baseFee = baseFeeOf(header);
+  // A vault cap below the base fee, or no vault at all, is for preflight to report as a hold.
+  const maxFee = maxFeePerGas === undefined ? recommendMaxFee(baseFee, v.maxGasPriceWei) ?? recommendMaxFee(baseFee, null) : uint(maxFeePerGas);
+  requireThat(maxFee !== null, 'No fee cap can be recommended at this block; pass --max-fee');
+  let limit = gas === undefined ? null : uint(gas), unsized = false;
+  if (limit === null) {
+    // Without a vault balance or the value, the node refuses to simulate; preflight reports the reason.
+    if (v.lockedWei > 0n && value <= sender.balanceWei) {
+      try {
+        limit = buffered(await estimateSponsored(rpc, p, { from, to, data, value, payerData, maxFee, prio: 0n }, sender.quota, block));
+      } catch (err) {
+        if (!isExecutionFailure(err)) throw err;
+      }
+    }
+    if (limit === null) [limit, unsized] = [FALLBACK_GAS, true];
+  }
+  const call = { type: '0x53', chainId: hex(CHAIN_ID), from, to, payer: p.sponsor, value: hex(value), data, gas: hex(limit),
+    maxFeePerGas: hex(maxFee), maxPriorityFeePerGas: '0x0', payerData, nonce: hex(sender.nonce) };
+  const result = await preflight(rpc, p, call, block);
+  requireThat(result.blockHash === header.hash, 'Check block changed, retry');
+  if (unsized) result.warnings.push('Gas could not be estimated; ' + FALLBACK_GAS + ' is a placeholder used for this diagnosis');
+  return { call, ...result };
 }
 
 export function candidate(p, role, input, gas, maxFeePerGas = 10_000_000_000n) {

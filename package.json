@@ -7,8 +7,9 @@
   "repository": { "type": "git", "url": "git+https://github.com/arraya20/pharos-gasless-guard.git" },
   "type": "module",
   "engines": { "node": ">=20" },
-  "exports": { ".": "./src/guard.js", "./evidence": "./src/evidence.js" },
+  "exports": { ".": "./src/guard.js", "./evidence": "./src/evidence.js", "./replay": "./src/replay.js" },
   "bin": { "pharos-guard": "cli.js" },
-  "scripts": { "test": "node --test", "demo": "node cli.js demo", "doctor": "node cli.js doctor" },
+  "scripts": { "test": "node --test", "demo": "node cli.js demo", "doctor": "node cli.js doctor",
+    "reproduce": "node scripts/reproduce.js" },
   "dependencies": { "ethers": "6.17.0" }
 }
